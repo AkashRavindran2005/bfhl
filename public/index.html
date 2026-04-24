@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BFHL — Node Hierarchy Analyzer</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <style>
+        :root {
+            --bg: #fafafa;
+            --surface: #ffffff;
+            --surface2: #f4f4f5;
+            --border: #e4e4e7;
+            --border-hover: #d4d4d8;
+            --accent: #18181b;
+            --accent-soft: #3f3f46;
+            --green: #16a34a;
+            --green-bg: #f0fdf4;
+            --green-border: #bbf7d0;
+            --amber: #d97706;
+            --amber-bg: #fffbeb;
+            --amber-border: #fde68a;
+            --red: #dc2626;
+            --red-bg: #fef2f2;
+            --red-border: #fecaca;
+            --blue: #2563eb;
+            --blue-bg: #eff6ff;
+            --blue-border: #bfdbfe;
+            --text: #18181b;
+            --text-secondary: #71717a;
+            --text-muted: #a1a1aa;
+            --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --mono: 'IBM Plex Mono', 'Menlo', monospace;
+            --radius: 8px;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--sans);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .wrapper {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 48px 24px 96px;
+        }
+
+        header {
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            color: var(--accent);
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .card-title {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        .hint {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .hint code {
+            background: var(--surface2);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--accent-soft);
+        }
+
+        textarea {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 13px;
+            padding: 12px 14px;
+            resize: vertical;
+            min-height: 88px;
+            outline: none;
+            transition: border-color 0.15s;
+            line-height: 1.6;
+        }
+
+        textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.06);
+        }
+
+        textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .url-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .url-row label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .url-row input {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 12px;
+            padding: 7px 10px;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        .url-row input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.06);
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .btn {
+            font-family: var(--sans);
+            font-size: 13px;
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #27272a;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--surface);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--surface2);
+            color: var(--text);
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.5s linear infinite;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .error-banner {
+            background: var(--red-bg);
+            border: 1px solid var(--red-border);
+            border-radius: var(--radius);
+            padding: 12px 16px;
+            color: var(--red);
+            font-size: 13px;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .error-banner.visible {
+            display: block;
+        }
+
+        #results {
+            display: none;
+        }
+
+        #results.visible {
+            display: block;
+        }
+
+        .identity {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .id-item label {
+            display: block;
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+
+        .id-item span {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .stat {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .stat-num {
+            font-size: 28px;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--accent);
+        }
+
+        .stat-num.green {
+            color: var(--green);
+        }
+
+        .stat-num.amber {
+            color: var(--amber);
+        }
+
+        .stat-num.blue {
+            color: var(--blue);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-top: 4px;
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            margin: 24px 0 10px;
+        }
+
+        .h-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            margin-bottom: 8px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .h-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .h-header:hover {
+            background: var(--surface2);
+        }
+
+        .h-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .h-root {
+            font-family: var(--mono);
+            font-size: 14px;
+            font-weight: 600;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--surface2);
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .h-root.cycle {
+            background: var(--amber-bg);
+            color: var(--amber);
+        }
+
+        .h-info {
+            font-size: 13px;
+            color: var(--text);
+        }
+
+        .h-info small {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .h-tags {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .tag {
+            font-size: 11px;
+            font-weight: 500;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .tag-tree {
+            background: var(--green-bg);
+            color: var(--green);
+        }
+
+        .tag-cycle {
+            background: var(--amber-bg);
+            color: var(--amber);
+        }
+
+        .tag-depth {
+            background: var(--blue-bg);
+            color: var(--blue);
+        }
+
+        .h-toggle {
+            color: var(--text-muted);
+            font-size: 10px;
+            transition: transform 0.15s;
+        }
+
+        .h-body {
+            padding: 14px 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .tree {
+            font-family: var(--mono);
+            font-size: 13px;
+            line-height: 2;
+        }
+
+        .tree-node {
+            display: flex;
+            align-items: center;
+        }
+
+        .tree-prefix {
+            color: var(--text-muted);
+            white-space: pre;
+            font-size: 12px;
+        }
+
+        .tree-label {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            background: var(--surface2);
+            color: var(--accent);
+            font-weight: 500;
+            font-size: 12px;
+        }
+
+        .chip-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .chip {
+            font-family: var(--mono);
+            font-size: 12px;
+            padding: 3px 10px;
+            border-radius: 4px;
+        }
+
+        .chip-invalid {
+            background: var(--red-bg);
+            color: var(--red);
+            border: 1px solid var(--red-border);
+        }
+
+        .chip-dup {
+            background: var(--amber-bg);
+            color: var(--amber);
+            border: 1px solid var(--amber-border);
+        }
+
+        .none-text {
+            color: var(--text-muted);
+            font-size: 13px;
+            font-style: italic;
+        }
+
+        .raw-btn {
+            font-family: var(--mono);
+            font-size: 12px;
+            color: var(--text-muted);
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+            margin-top: 24px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .raw-btn:hover {
+            color: var(--text-secondary);
+        }
+
+        .raw-json {
+            display: none;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 16px;
+            margin-top: 8px;
+            font-family: var(--mono);
+            font-size: 12px;
+            line-height: 1.6;
+            overflow-x: auto;
+            white-space: pre;
+            color: var(--accent-soft);
+        }
+
+        .raw-json.visible {
+            display: block;
+        }
+
+        @media (max-width: 600px) {
+            .stats {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .identity {
+                flex-direction: column;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrapper">
+
+        <header>
+            <h1>BFHL</h1>
+            <p>Node Hierarchy Analyzer</p>
+        </header>
+
+        <div class="card">
+            <div class="card-title">Input</div>
+            <p class="hint">
+                Enter edges as <code>X->Y</code> (single uppercase letters), comma-separated or one per line.
+            </p>
+            <textarea id="inputArea" rows="4" placeholder='A->B, A->C, B->D, X->Y, Y->Z, Z->X, hello, 1->2'></textarea>
+
+            <div class="url-row">
+                <label>API URL</label>
+                <input type="text" id="apiUrl" value="/bfhl" />
+            </div>
+
+            <div class="actions">
+                <button class="btn btn-primary" id="submitBtn" onclick="submit()">
+                    <span id="btnText">Analyze</span>
+                </button>
+                <button class="btn btn-secondary" onclick="loadExample()">Load example</button>
+                <button class="btn btn-secondary" onclick="clearAll()">Clear</button>
+            </div>
+        </div>
+
+        <div class="error-banner" id="errorBanner"></div>
+
+        <div id="results">
+            <div class="card" style="margin-bottom:16px">
+                <div class="identity" id="identityBand"></div>
+            </div>
+
+            <div class="stats" id="summaryStrip"></div>
+
+            <div class="section-title">Hierarchies</div>
+            <div id="hierarchiesContainer"></div>
+
+            <div class="section-title">Invalid entries</div>
+            <div class="chip-list" id="invalidList"></div>
+
+            <div class="section-title" style="margin-top:20px">Duplicate edges</div>
+            <div class="chip-list" id="dupList"></div>
+
+            <button class="raw-btn" onclick="toggleRaw()">
+                <span id="rawArrow">▸</span> Raw JSON
+            </button>
+            <pre class="raw-json" id="rawJson"></pre>
+        </div>
+
+    </div>
+
+    <script>
+        const EXAMPLE = [
+            "A->B", "A->C", "B->D", "C->E", "E->F",
+            "X->Y", "Y->Z", "Z->X",
+            "P->Q", "Q->R",
+            "G->H", "G->H", "G->I",
+            "hello", "1->2", "A->"
+        ].join(", ");
+
+        function loadExample() {
+            document.getElementById("inputArea").value = EXAMPLE;
+        }
+
+        function clearAll() {
+            document.getElementById("inputArea").value = "";
+            document.getElementById("results").classList.remove("visible");
+            document.getElementById("errorBanner").classList.remove("visible");
+        }
+
+        function setLoading(on) {
+            const btn = document.getElementById("submitBtn");
+            const text = document.getElementById("btnText");
+            btn.disabled = on;
+            text.innerHTML = on
+                ? '<span class="spinner"></span>Analyzing…'
+                : 'Analyze';
+        }
+
+        function showError(msg) {
+            const el = document.getElementById("errorBanner");
+            el.textContent = msg;
+            el.classList.add("visible");
+            document.getElementById("results").classList.remove("visible");
+        }
+
+        function parseInput(raw) {
+            return raw.split(/[\n,]+/)
+                .map(s => s.trim().replace(/^["']|["']$/g, ''))
+                .filter(s => s.length > 0);
+        }
+
+        async function submit() {
+            const raw = document.getElementById("inputArea").value.trim();
+            const apiUrl = document.getElementById("apiUrl").value.trim();
+
+            if (!raw) { showError("Please enter some node data."); return; }
+
+            const data = parseInput(raw);
+            document.getElementById("errorBanner").classList.remove("visible");
+            setLoading(true);
+
+            try {
+                const res = await fetch(apiUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ data }),
+                });
+
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+                    throw new Error(err.error || `HTTP ${res.status}`);
+                }
+
+                const json = await res.json();
+                renderResults(json);
+            } catch (e) {
+                showError(e.message || "Request failed.");
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function renderResults(data) {
+            document.getElementById("identityBand").innerHTML = `
+                <div class="id-item"><label>User ID</label><span>${data.user_id}</span></div>
+                <div class="id-item"><label>Email</label><span>${data.email_id}</span></div>
+                <div class="id-item"><label>Roll Number</label><span>${data.college_roll_number}</span></div>
+            `;
+
+            const { total_trees, total_cycles, largest_tree_root } = data.summary;
+            document.getElementById("summaryStrip").innerHTML = `
+                <div class="stat">
+                    <div class="stat-num green">${total_trees}</div>
+                    <div class="stat-label">Trees</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-num amber">${total_cycles}</div>
+                    <div class="stat-label">Cycles</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-num blue">${largest_tree_root || '—'}</div>
+                    <div class="stat-label">Largest root</div>
+                </div>
+            `;
+
+            const hc = document.getElementById("hierarchiesContainer");
+            hc.innerHTML = "";
+
+            data.hierarchies.forEach((h, i) => {
+                const card = document.createElement("div");
+                card.className = "h-card";
+
+                const isCycle = !!h.has_cycle;
+                const typeTag = isCycle
+                    ? '<span class="tag tag-cycle">Cycle</span>'
+                    : '<span class="tag tag-tree">Tree</span>';
+                const depthTag = !isCycle ? `<span class="tag tag-depth">depth ${h.depth}</span>` : "";
+
+                card.innerHTML = `
+                    <div class="h-header" onclick="toggleCard(this)">
+                        <div class="h-left">
+                            <div class="h-root ${isCycle ? 'cycle' : ''}">${h.root}</div>
+                            <div class="h-info">
+                                Root: <strong>${h.root}</strong>
+                                <br><small>${isCycle ? 'Cyclic group' : `Depth ${h.depth}`}</small>
+                            </div>
+                        </div>
+                        <div class="h-tags">
+                            ${typeTag}${depthTag}
+                            <span class="h-toggle">▼</span>
+                        </div>
+                    </div>
+                    <div class="h-body" style="display:none">
+                        ${isCycle
+                        ? '<div style="color:var(--amber);font-size:13px">Cycle detected — tree structure not available.</div>'
+                        : renderTreeView(h.root, h.tree[h.root] ?? h.tree, "", true)
+                    }
+                    </div>
+                `;
+
+                hc.appendChild(card);
+                if (i === 0) toggleCard(card.querySelector(".h-header"));
+            });
+
+            const invList = document.getElementById("invalidList");
+            invList.innerHTML = data.invalid_entries.length
+                ? data.invalid_entries.map(e => `<span class="chip chip-invalid">${escHtml(e)}</span>`).join("")
+                : '<span class="none-text">None</span>';
+
+            const dupList = document.getElementById("dupList");
+            dupList.innerHTML = data.duplicate_edges.length
+                ? data.duplicate_edges.map(e => `<span class="chip chip-dup">${escHtml(e)}</span>`).join("")
+                : '<span class="none-text">None</span>';
+
+            document.getElementById("rawJson").textContent = JSON.stringify(data, null, 2);
+            document.getElementById("rawJson").classList.remove("visible");
+            document.getElementById("rawArrow").textContent = "▸";
+
+            document.getElementById("results").classList.add("visible");
+            document.getElementById("results").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+
+        function renderTreeView(nodeName, children, prefix, isLast) {
+            const keys = Object.keys(children || {});
+            let html = `<div class="tree-node">
+                <span class="tree-prefix">${prefix}</span>
+                <span class="tree-label">${nodeName}</span>
+            </div>`;
+
+            keys.forEach((child, i) => {
+                const last = i === keys.length - 1;
+                const connector = last ? "└─ " : "├─ ";
+                html += `<div class="tree-node">
+                    <span class="tree-prefix">${prefix}${connector}</span>
+                    <span class="tree-label">${child}</span>
+                </div>`;
+                html += renderChildrenOnly(children[child], prefix + (last ? "   " : "│  "));
+            });
+
+            return `<div class="tree">${html}</div>`;
+        }
+
+        function renderChildrenOnly(children, prefix) {
+            const keys = Object.keys(children || {});
+            let html = "";
+            keys.forEach((child, i) => {
+                const last = i === keys.length - 1;
+                const connector = last ? "└─ " : "├─ ";
+                html += `<div class="tree-node">
+                    <span class="tree-prefix">${prefix}${connector}</span>
+                    <span class="tree-label">${child}</span>
+                </div>`;
+                html += renderChildrenOnly(children[child], prefix + (last ? "   " : "│  "));
+            });
+            return html;
+        }
+
+        function toggleCard(header) {
+            const body = header.nextElementSibling;
+            const icon = header.querySelector(".h-toggle");
+            const open = body.style.display !== "none";
+            body.style.display = open ? "none" : "block";
+            icon.textContent = open ? "▼" : "▲";
+        }
+
+        function toggleRaw() {
+            const el = document.getElementById("rawJson");
+            const arrow = document.getElementById("rawArrow");
+            const open = el.classList.toggle("visible");
+            arrow.textContent = open ? "▾" : "▸";
+        }
+
+        function escHtml(str) {
+            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        document.getElementById("inputArea").addEventListener("keydown", e => {
+            if ((e.ctrlKey || e.metaKey) && e.key === "Enter") submit();
+        });
+    </script>
+</body>
+
+</html>
